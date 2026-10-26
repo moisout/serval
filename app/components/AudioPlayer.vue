@@ -3,6 +3,12 @@ import { NSpin } from 'naive-ui'
 
 const props = defineProps<{
   text: string
+  additionalText?: string
+  // Speech settings of this exercise are used
+  exerciseId?: string
+  // Explicit settings, for previews
+  tts?: TtsSettings
+  autoplay?: boolean
 }>()
 
 const audio = ref<HTMLAudioElement>()
@@ -19,9 +25,9 @@ onMounted(async () => {
 })
 
 watch(
-  () => props.text,
-  async (newText) => {
-    if (newText) {
+  () => [props.text, props.additionalText, props.exerciseId, props.tts],
+  async () => {
+    if (props.text) {
       audio.value?.pause()
       audio.value = undefined
       audioState.playing = false
@@ -29,7 +35,8 @@ watch(
       error.value = ''
       await requestAudio()
     }
-  }
+  },
+  { deep: true }
 )
 
 const requestAudio = async () => {
@@ -37,14 +44,17 @@ const requestAudio = async () => {
     method: 'POST',
     body: {
       text: props.text,
-      lang: 'de-DE'
+      additionalText: props.additionalText,
+      exerciseId: props.exerciseId,
+      tts: props.tts
     }
-  })
+  }).catch((fetchError) => ({ error: fetchError?.statusMessage || 'Error' }))
 
   const audioError = (audioResponse as any)?.error
 
   if (!audioResponse || audioError) {
     error.value = audioError || 'Audio not found'
+    audioState.buffering = false
     return
   }
 
@@ -56,9 +66,12 @@ const requestAudio = async () => {
 
   const audioElement = new Audio(audioUrl)
   audio.value = audioElement
-  audio.value.playbackRate = defaultValues.playbackRate
 
   registerEventListeners(audioElement)
+
+  if (props.autoplay) {
+    audioElement.play().catch(() => {})
+  }
 }
 
 const registerEventListeners = (audioElement: HTMLAudioElement) => {

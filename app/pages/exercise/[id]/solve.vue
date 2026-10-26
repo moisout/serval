@@ -105,6 +105,7 @@ const playScreenAudio = async () => {
   currentlySpeaking.value = true
 
   let textToPlay = ''
+  let additionalText: string | undefined
   if (correctScreenVisible.value) {
     textToPlay = defaultTexts.correct
   } else if (incorrectScreenVisible.value) {
@@ -113,7 +114,9 @@ const playScreenAudio = async () => {
     if (currentScreen.value === -1) {
       textToPlay = defaultTexts.startScreen
     } else if (currentScreen.value < questionsCount.value) {
-      textToPlay = getSpokenText(exercise.value?.questions[currentScreen.value])
+      const question = exercise.value?.questions[currentScreen.value]
+      textToPlay = question?.question ?? ''
+      additionalText = question?.additionalText
     } else if (currentScreen.value === questionsCount.value) {
       textToPlay = defaultTexts.endScreen
     }
@@ -126,7 +129,8 @@ const playScreenAudio = async () => {
       method: 'POST',
       body: {
         text: textToPlay,
-        lang: 'de-DE'
+        additionalText,
+        exerciseId: route.params.id
       }
     })
     const audioError = (audioResponse as any)?.error
@@ -144,7 +148,6 @@ const playScreenAudio = async () => {
     }
     await new Promise<void>((resolve) => {
       const audio = new Audio(audioUrl)
-      audio.playbackRate = defaultValues.playbackRate
       audioElement.value = audio
 
       const done = () => {

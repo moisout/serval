@@ -6,6 +6,13 @@ const props = defineProps<{ exercise: Exercise }>()
 
 const exercise = toRef(props, 'exercise')
 
+const previewSample = computed(() => {
+  const question = exercise.value.questions[0]
+  return question
+    ? { text: question.question, additionalText: question.additionalText }
+    : undefined
+})
+
 const addQuestion = () => {
   exercise.value.questions.push({
     id: v4(),
@@ -65,6 +72,11 @@ const moveQuestionDown = (question: Question) => {
       </n-input>
     </div>
 
+    <div class="main-create" v-if="exercise.tts">
+      <p class="section-title">Sprachausgabe</p>
+      <TtsSettingsForm v-model="exercise.tts" :sample="previewSample" />
+    </div>
+
     <div
       class="form-question"
       v-for="(question, index) in exercise.questions"
@@ -103,6 +115,11 @@ const moveQuestionDown = (question: Question) => {
   .label {
     font-weight: 500;
     font-size: 0.9rem;
+  }
+
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 600;
   }
 }
 </style>

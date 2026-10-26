@@ -5,4 +5,5 @@ export interface Exercise {
   topic: string
   questionCount?: number
   questions: Question[]
+  tts?: TtsSettings
 }

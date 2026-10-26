@@ -22,8 +22,17 @@ const exercise = reactive<Exercise>({
   name: 'Neues Aufgabenbuch',
   topic: 'z.B. Mathe',
   author: data.value?.username || 'Unbekannt',
-  questions: []
+  questions: [],
+  tts: { ...defaultTtsSettings }
 })
+
+const { data: settings } = await useFetch<{ tts: TtsSettings }>(
+  '/api/settings',
+  { headers: useRequestHeaders(['cookie']) }
+)
+if (settings.value) {
+  exercise.tts = { ...settings.value.tts }
+}
 
 const saveExercise = async () => {
   await $fetch('/api/exercises', {

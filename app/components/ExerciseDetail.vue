@@ -33,7 +33,11 @@ const mapAnswer = (answer: string) => {
         <p class="answer-text" v-if="isTeacher">
           Korrekte Antwort: {{ mapAnswer(question.correctAnswer) }}
         </p>
-        <AudioPlayer :text="getSpokenText(question)" />
+        <AudioPlayer
+          :text="question.question"
+          :additional-text="question.additionalText"
+          :exercise-id="exercise.id"
+        />
       </div>
     </div>
   </div>

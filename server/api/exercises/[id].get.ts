@@ -37,8 +37,11 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  const { ttsModel, ttsSpeakingRate, ttsPause, ...exerciseFields } = exercise
+
   return {
-    ...exercise,
+    ...exerciseFields,
+    tts: ttsSettingsFromRow(exercise),
     questions: exerciseQuestions ?? [],
     author: exerciseAuthor
   }

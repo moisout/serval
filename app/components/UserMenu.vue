@@ -35,6 +35,9 @@ const logout = () => {
         }}</span>
       </div>
     </div>
+    <NuxtLink to="/settings" v-if="isTeacher">
+      <n-button quaternary round>Einstellungen</n-button>
+    </NuxtLink>
     <NuxtLink to="/admin" v-if="isTeacher">
       <n-button quaternary round>Verwalten</n-button>
     </NuxtLink>

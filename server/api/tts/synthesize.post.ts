@@ -1,14 +1,34 @@
 import { blob } from 'hub:blob'
+import {
+  defaultTtsSettings,
+  parseTtsSettings,
+  ttsModels,
+  ttsPauses,
+  type TtsSettings
+} from '~/utils/ttsSettings'
+import { exercisesTable } from '~~/server/db/schema'
 import { hashString } from '~~/server/utils/hashString'
+
+interface SynthesizeRequest {
+  text: string
+  // Help text, spoken after the configured pause
+  additionalText?: string
+  // Uses the speech settings of this exercise
+  exerciseId?: string
+  // Explicit settings for previews, teachers only
+  tts?: unknown
+}
+
+// Brackets would be read as markup tags
+const stripMarkup = (text: string) => text.replace(/[[\]]/g, '')
 
 export default defineEventHandler(async (event) => {
   const user = await requireUserSession(event)
 
-  const { text } = await readBody<{ text: string }>(event)
+  const body = await readBody<SynthesizeRequest>(event)
 
-  const query = getQuery(event)
-
-  const cleanedText = text?.trim()
+  const cleanedText = body?.text?.trim()
+  const additionalText = body?.additionalText?.trim() || undefined
 
   if (!cleanedText) {
     setResponseStatus(event, 400)
@@ -17,14 +37,45 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  if (cleanedText.length > 500) {
+  if (cleanedText.length + (additionalText?.length ?? 0) > 500) {
     setResponseStatus(event, 400)
     return {
       error: 'Text is too long'
     }
   }
 
-  const textHash = await hashString(cleanedText)
+  let settings: TtsSettings = defaultTtsSettings
+
+  if (body.tts != null) {
+    if (user.role !== 'teacher') {
+      throw createError({ statusCode: 403, message: 'Forbidden' })
+    }
+    const previewSettings = parseTtsSettings(body.tts)
+    if (!previewSettings) {
+      throw createError({ statusCode: 400, message: 'Invalid speech settings' })
+    }
+    settings = previewSettings
+  } else if (body.exerciseId) {
+    const exercise = await useDrizzle().query.exercisesTable.findFirst({
+      where: eq(exercisesTable.id, body.exerciseId)
+    })
+    if (exercise) {
+      settings = ttsSettingsFromRow(exercise)
+    }
+  }
+
+  // The pause only matters with a help text, so other texts share their audio
+  const pause = additionalText ? settings.pause : 'none'
+
+  const textHash = await hashString(
+    JSON.stringify([
+      settings.model,
+      settings.speakingRate,
+      pause,
+      cleanedText,
+      additionalText ?? null
+    ])
+  )
   const fileName = `${textHash}.mp3`
 
   const existingFile = await blob.get(fileName)
@@ -47,6 +98,17 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  const model = ttsModels[settings.model]
+  const pauseTag = ttsPauses[pause].tag
+
+  const input = !additionalText
+    ? { text: cleanedText }
+    : pauseTag
+      ? {
+          markup: `${stripMarkup(cleanedText)} ${pauseTag} ${stripMarkup(additionalText)}`
+        }
+      : { text: `${cleanedText}; ${additionalText}` }
+
   // The REST API works in Workers, unlike the gRPC based Google Cloud SDK
   const audioResponse = await $fetch<{ audioContent?: string }>(
     'https://texttospeech.googleapis.com/v1/text:synthesize',
@@ -56,15 +118,14 @@ export default defineEventHandler(async (event) => {
         'X-Goog-Api-Key': apiKey
       },
       body: {
-        input: {
-          text: cleanedText
-        },
+        input,
         voice: {
-          languageCode: query.lang?.toString() || 'de-DE',
-          name: 'de-DE-Chirp3-HD-Leda'
+          languageCode: model.languageCode,
+          name: model.voiceName
         },
         audioConfig: {
-          audioEncoding: 'MP3'
+          audioEncoding: 'MP3',
+          speakingRate: settings.speakingRate
         }
       }
     }
@@ -86,7 +147,9 @@ export default defineEventHandler(async (event) => {
 
   const uploadedAudio = await blob.put(fileName, audioBlob, {
     customMetadata: {
-      originalText: cleanedText
+      originalText: additionalText
+        ? `${cleanedText} / ${additionalText}`
+        : cleanedText
     }
   })
 

@@ -1,4 +1,5 @@
 import { Exercise } from '~/utils/Exercise'
+import { parseTtsSettings } from '~/utils/ttsSettings'
 import { exercisesTable, questionsTable } from '~~/server/db/schema'
 
 export default defineEventHandler(async (event) => {
@@ -30,11 +31,17 @@ export default defineEventHandler(async (event) => {
     ...body
   }
 
+  const tts = parseTtsSettings(body.tts)
+  if (body.tts != null && !tts) {
+    throw createError({ statusCode: 400, message: 'Invalid speech settings' })
+  }
+
   await drizzle
     .update(exercisesTable)
     .set({
       name: exerciseToUpdate.name,
-      topic: exerciseToUpdate.topic
+      topic: exerciseToUpdate.topic,
+      ...(tts ? ttsSettingsToRow(tts) : {})
     })
     .where(eq(exercisesTable.id, exerciseId))
 
