@@ -10,12 +10,13 @@ import {
 definePageMeta({ middleware: 'teacher' })
 
 import { v4 } from 'uuid'
-import { useDialog } from 'naive-ui'
+import { useDialog, useMessage } from 'naive-ui'
 
 const router = useRouter()
 const { data } = useAuth()
 
 const dialog = useDialog()
+const message = useMessage()
 
 const exercise = reactive<Exercise>({
   id: v4(),
@@ -34,19 +35,26 @@ if (settings.value) {
   exercise.tts = { ...settings.value.tts }
 }
 
+const saving = ref(false)
 const saveExercise = async () => {
-  await $fetch('/api/exercises', {
-    method: 'POST',
-    body: exercise,
-    credentials: 'include'
-  })
-
-  router.push('/')
+  saving.value = true
+  try {
+    await $fetch('/api/exercises', {
+      method: 'POST',
+      body: exercise,
+      credentials: 'include'
+    })
+    router.push('/')
+  } catch {
+    message.error('Aufgabenbuch konnte nicht gespeichert werden')
+  } finally {
+    saving.value = false
+  }
 }
 
 const warnLeave = () => {
   dialog.warning(
-    focusDialogCancel({
+    confirmDialogOptions({
       title: 'Aufgabenbuch nicht gespeichert',
       content:
         'Möchtest du das Aufgabenbuch verlassen? Deine Eingaben werden nicht gespeichert.',
@@ -77,7 +85,9 @@ const warnLeave = () => {
     </template>
     <template #extra>
       <n-space>
-        <n-button type="primary" @click="saveExercise">Speichern</n-button>
+        <n-button type="primary" :loading="saving" @click="saveExercise"
+          >Speichern</n-button
+        >
       </n-space>
     </template>
   </n-page-header>

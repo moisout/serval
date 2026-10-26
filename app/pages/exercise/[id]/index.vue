@@ -30,7 +30,7 @@ const dialog = useDialog()
 
 const deleteExercise = async () => {
   dialog.warning(
-    focusDialogCancel({
+    confirmDialogOptions({
       title: 'Aufgabenbuch löschen',
       content: `Möchtest du das Aufgabenbuch "${exercise.value?.name}" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.`,
       positiveText: 'Abbrechen',
@@ -111,9 +111,7 @@ const editExercise = () => {
       <ExerciseResults :exercise="exercise" v-if="isTeacher" />
     </div>
   </div>
-  <div v-else>
-    <p>...</p>
-  </div>
+  <LoadingIndicator v-else />
 </template>
 
 <style lang="scss" scoped>

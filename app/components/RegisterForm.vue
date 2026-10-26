@@ -6,7 +6,12 @@ const accessCode = ref('')
 
 const { signUp } = useAuth()
 
+const loading = ref(false)
 const register = async () => {
+  if (loading.value) {
+    return
+  }
+  loading.value = true
   try {
     await signUp(
       {
@@ -21,6 +26,8 @@ const register = async () => {
       e?.statusCode === 429
         ? 'Zu viele Versuche, bitte später erneut versuchen'
         : 'Registrierung fehlgeschlagen'
+  } finally {
+    loading.value = false
   }
 }
 
@@ -49,7 +56,7 @@ const error = ref('')
       placeholder="Zugangscode"
       size="large"
     />
-    <n-button type="primary" attr-type="submit" size="large"
+    <n-button type="primary" attr-type="submit" size="large" :loading="loading"
       >Registrieren</n-button
     >
     <NuxtLink to="/login" class="login-link"> Stattdessen einloggen </NuxtLink>

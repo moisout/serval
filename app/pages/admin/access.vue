@@ -11,7 +11,11 @@ import {
 
 definePageMeta({ middleware: 'teacher' })
 
-const { data: accessCodes, refresh } = useFetch('/api/admin/access-codes')
+const {
+  data: accessCodes,
+  refresh,
+  status
+} = useFetch('/api/admin/access-codes')
 
 useHead({
   title: 'Zugangsschlüssel',
@@ -23,15 +27,21 @@ useHead({
   ]
 })
 
+const creating = ref(false)
 const createAccessCode = async () => {
-  await $fetch('/api/admin/access-codes', {
-    method: 'POST',
-    body: {
-      role: selectedRole.value
-    },
-    credentials: 'include'
-  })
-  await refresh()
+  creating.value = true
+  try {
+    await $fetch('/api/admin/access-codes', {
+      method: 'POST',
+      body: {
+        role: selectedRole.value
+      },
+      credentials: 'include'
+    })
+    await refresh()
+  } finally {
+    creating.value = false
+  }
 }
 
 const selectedRole = ref('student')
@@ -66,7 +76,7 @@ const roles = [
           placeholder="Rolle auswählen"
           style="width: 200px"
         />
-        <n-button @click="createAccessCode">
+        <n-button :loading="creating" @click="createAccessCode">
           <template #icon>
             <Icon name="material-symbols:add-2-rounded" />
           </template>
@@ -75,7 +85,8 @@ const roles = [
       </n-flex>
     </template>
   </n-page-header>
-  <div class="access-code-list" v-if="accessCodes?.length">
+  <LoadingIndicator v-if="!accessCodes && status === 'pending'" />
+  <div class="access-code-list" v-else-if="accessCodes?.length">
     <div class="access-code-list-inner">
       <div class="access-code-list-header">
         <p>Zugangsschlüssel</p>

@@ -5,7 +5,12 @@ const password = ref('')
 
 const { signIn } = useAuth()
 
+const loading = ref(false)
 const login = async () => {
+  if (loading.value) {
+    return
+  }
+  loading.value = true
   try {
     await signIn(
       { username: username.value, password: password.value },
@@ -16,6 +21,8 @@ const login = async () => {
       e?.statusCode === 429
         ? 'Zu viele Versuche, bitte später erneut versuchen'
         : 'Falscher Benutzername oder Passwort'
+  } finally {
+    loading.value = false
   }
 }
 
@@ -38,7 +45,9 @@ const error = ref('')
       v-model:value="password"
       size="large"
     />
-    <n-button type="primary" attr-type="submit" size="large">Anmelden</n-button>
+    <n-button type="primary" attr-type="submit" size="large" :loading="loading"
+      >Anmelden</n-button
+    >
     <NuxtLink to="/register" class="register-link">
       Neuen Account erstellen
     </NuxtLink>

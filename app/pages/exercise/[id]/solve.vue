@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NButton } from 'naive-ui'
+import { NButton, NSpin } from 'naive-ui'
 
 definePageMeta({
   layout: 'exercise'
@@ -100,6 +100,8 @@ const onButtonPress = (event: KeyboardEvent) => {
 }
 
 const audioElement = ref<HTMLAudioElement | null>(null)
+// New audio takes about a second to generate
+const audioLoading = ref(false)
 
 const playScreenAudio = async () => {
   currentlySpeaking.value = true
@@ -125,6 +127,7 @@ const playScreenAudio = async () => {
   // Always release the key lock, otherwise a failed or blocked playback
   // (e.g. autoplay before the first user interaction) disables the arrow keys
   try {
+    audioLoading.value = true
     const audioResponse = await $fetch('/api/tts/synthesize', {
       method: 'POST',
       body: {
@@ -132,6 +135,8 @@ const playScreenAudio = async () => {
         additionalText,
         exerciseId: route.params.id
       }
+    }).finally(() => {
+      audioLoading.value = false
     })
     const audioError = (audioResponse as any)?.error
     if (!audioResponse || audioError) {
@@ -188,6 +193,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="solve" v-if="exercise">
+    <div class="audio-loading" v-if="audioLoading">
+      <n-spin size="small" />
+    </div>
     <div class="status">
       <nuxt-link :to="`/exercise/${route.params.id}`">
         <n-button>
@@ -236,7 +244,7 @@ onBeforeUnmount(() => {
       :text="defaultTexts.incorrect"
     />
   </div>
-  <div v-else>...</div>
+  <LoadingIndicator v-else />
 </template>
 
 <style lang="scss" scoped>
@@ -245,6 +253,14 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   background-color: globals.$bg-primary;
+
+  .audio-loading {
+    position: fixed;
+    z-index: 9999;
+    top: 0;
+    right: 0;
+    margin: 15px;
+  }
 
   .status {
     position: fixed;

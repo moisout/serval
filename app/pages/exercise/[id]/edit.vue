@@ -5,7 +5,8 @@ import {
   NBreadcrumbItem,
   NSpace,
   NButton,
-  useDialog
+  useDialog,
+  useMessage
 } from 'naive-ui'
 
 definePageMeta({ middleware: 'teacher' })
@@ -15,8 +16,10 @@ const route = useRoute()
 const { data } = useAuth()
 
 const dialog = useDialog()
+const message = useMessage()
 
 const exercise = ref<Exercise>()
+const loading = ref(true)
 
 onMounted(async () => {
   await $fetch(`/api/exercises/${route.params.id}`, {
@@ -35,21 +38,29 @@ onMounted(async () => {
     .catch((err) => {
       console.error(err)
     })
+  loading.value = false
 })
 
+const saving = ref(false)
 const saveExercise = async () => {
-  await $fetch(`/api/exercises/${exercise.value?.id}`, {
-    method: 'PUT',
-    body: exercise.value,
-    credentials: 'include'
-  })
-
-  router.push(`/exercise/${exercise.value?.id}`)
+  saving.value = true
+  try {
+    await $fetch(`/api/exercises/${exercise.value?.id}`, {
+      method: 'PUT',
+      body: exercise.value,
+      credentials: 'include'
+    })
+    router.push(`/exercise/${exercise.value?.id}`)
+  } catch {
+    message.error('Aufgabenbuch konnte nicht gespeichert werden')
+  } finally {
+    saving.value = false
+  }
 }
 
 const warnLeave = () => {
   dialog.warning(
-    focusDialogCancel({
+    confirmDialogOptions({
       title: 'Aufgabenbuch nicht gespeichert',
       content:
         'Möchtest du das Aufgabenbuch verlassen? Deine Eingaben werden nicht gespeichert.',
@@ -80,7 +91,11 @@ const warnLeave = () => {
     </template>
     <template #extra>
       <n-space>
-        <n-button type="primary" @click="saveExercise"
+        <n-button
+          type="primary"
+          :loading="saving"
+          :disabled="!exercise"
+          @click="saveExercise"
           ><template #icon
             ><Icon name="material-symbols:save-outline-rounded" /></template
           >Speichern</n-button
@@ -88,7 +103,8 @@ const warnLeave = () => {
       </n-space>
     </template>
   </n-page-header>
-  <div class="create-outer" v-if="exercise">
+  <LoadingIndicator v-if="loading" />
+  <div class="create-outer" v-else-if="exercise">
     <div class="create">
       <CreateForm :exercise="exercise" />
     </div>

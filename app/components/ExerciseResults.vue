@@ -5,7 +5,7 @@ const props = defineProps<{
 }>()
 
 const headers = useRequestHeaders(['cookie'])
-const { data: resultsByUser } = useFetch<ExerciseResult[]>(
+const { data: resultsByUser, status } = useFetch<ExerciseResult[]>(
   `/api/exercises/${props.exercise.id}/results`,
   {
     headers: useRequestHeaders(['cookie']),
@@ -28,6 +28,7 @@ const mapAnswer = (answer: string) => {
 <template>
   <div class="results-detail">
     <p class="results-users">Resultate</p>
+    <LoadingIndicator v-if="!resultsByUser && status === 'pending'" />
     <p v-if="resultsByUser?.length === 0">
       Es gibt noch keine Resultate für diese Übung.
     </p>

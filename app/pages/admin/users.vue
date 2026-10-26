@@ -9,7 +9,7 @@ import {
 
 definePageMeta({ middleware: 'teacher' })
 
-const { data: users, refresh } = useFetch('/api/admin/users')
+const { data: users, refresh, status } = useFetch('/api/admin/users')
 
 useHead({
   title: 'Nutzer',
@@ -46,7 +46,8 @@ useHead({
       </n-space>
     </template>
   </n-page-header>
-  <div class="users-list" v-if="users">
+  <LoadingIndicator v-if="!users && status === 'pending'" />
+  <div class="users-list" v-else-if="users">
     <div class="users-list-inner">
       <div class="users-list-header">
         <p>Benutzername</p>

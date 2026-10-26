@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { NPageHeader, NSpace, NButton } from 'naive-ui'
-const { data: exercises } = useFetch('/api/exercises')
+const { data: exercises, status } = useFetch('/api/exercises')
 const isTeacher = useIsTeacher()
 </script>
 
@@ -20,7 +20,8 @@ const isTeacher = useIsTeacher()
       </n-space>
     </template>
   </n-page-header>
-  <div class="exercises">
+  <LoadingIndicator v-if="!exercises && status === 'pending'" />
+  <div class="exercises" v-else>
     <ListExercise
       v-for="(exercise, index) in exercises"
       :exercise="exercise"

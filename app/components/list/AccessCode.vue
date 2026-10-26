@@ -11,7 +11,7 @@ const emit = defineEmits<{
 const dialog = useDialog()
 const deleteAccessCode = () => {
   dialog.warning(
-    focusDialogCancel({
+    confirmDialogOptions({
       title: 'Zugangsschlüssel löschen',
       content: `Möchtest du den Zugangsschlüssel wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.`,
       positiveText: 'Abbrechen',

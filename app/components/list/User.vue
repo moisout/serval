@@ -17,20 +17,26 @@ const userRoles = [
   { label: 'Schüler*in', value: 'student' }
 ]
 
+const savingRole = ref(false)
 const changeUserRole = async () => {
-  await $fetch(`/api/admin/users/${props.user.id}`, {
-    method: 'PUT',
-    credentials: 'include',
-    body: {
-      role: userRole.value
-    }
-  })
+  savingRole.value = true
+  try {
+    await $fetch(`/api/admin/users/${props.user.id}`, {
+      method: 'PUT',
+      credentials: 'include',
+      body: {
+        role: userRole.value
+      }
+    })
+  } finally {
+    savingRole.value = false
+  }
 }
 
 const dialog = useDialog()
 const deleteUser = () => {
   dialog.error(
-    focusDialogCancel({
+    confirmDialogOptions({
       title: 'WARNUNG',
       content: () =>
         h('pre', {
@@ -74,6 +80,8 @@ const deleteUser = () => {
         class="user-row"
         v-model:value="userRole"
         :options="userRoles"
+        :loading="savingRole"
+        :disabled="savingRole"
         @update:value="changeUserRole"
       />
       <n-button

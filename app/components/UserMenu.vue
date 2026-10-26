@@ -7,7 +7,7 @@ const dialog = useDialog()
 
 const logout = () => {
   dialog.warning(
-    focusDialogCancel({
+    confirmDialogOptions({
       title: 'Abmelden',
       content: 'Möchtest du dich wirklich abmelden?',
       positiveText: 'Abbrechen',
