@@ -17,6 +17,13 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  if (cleanedText.length > 500) {
+    setResponseStatus(event, 400)
+    return {
+      error: 'Text is too long'
+    }
+  }
+
   const textHash = await hashString(cleanedText)
   const fileName = `${textHash}.mp3`
 
@@ -27,37 +34,55 @@ export default defineEventHandler(async (event) => {
   }
 
   // Nitro doesn't populate process.env on Cloudflare, secrets live on the request env
-  const secretKey: string | undefined =
-    event.context.cloudflare?.env?.TTS_RELAY_SECRET_KEY ??
-    process.env.TTS_RELAY_SECRET_KEY
+  const apiKey: string | undefined =
+    event.context.cloudflare?.env?.GOOGLE_API_KEY ?? process.env.GOOGLE_API_KEY
 
   // Only generating new audio costs money, cached audio isn't limited
   await enforceRateLimit(event, rateLimitRules.ttsGenerationsPerUser, user.id)
 
-  if (!secretKey) {
+  if (!apiKey) {
     setResponseStatus(event, 500)
     return {
-      error: 'TTS relay secret key is not set'
+      error: 'Google API key is not set'
     }
   }
 
-  const audioResponse = await $fetch('https://tts-relay.m0.is/api/tts', {
-    method: 'POST',
-    body: {
-      text: cleanedText,
-      lang: query.lang?.toString() || 'de-DE',
-      secretKey
+  // The REST API works in Workers, unlike the gRPC based Google Cloud SDK
+  const audioResponse = await $fetch<{ audioContent?: string }>(
+    'https://texttospeech.googleapis.com/v1/text:synthesize',
+    {
+      method: 'POST',
+      headers: {
+        'X-Goog-Api-Key': apiKey
+      },
+      body: {
+        input: {
+          text: cleanedText
+        },
+        voice: {
+          languageCode: query.lang?.toString() || 'de-DE',
+          name: 'de-DE-Chirp3-HD-Leda'
+        },
+        audioConfig: {
+          audioEncoding: 'MP3'
+        }
+      }
     }
+  ).catch((error) => {
+    console.error('Speech synthesis failed with status', error?.statusCode)
+    return null
   })
 
-  if (!audioResponse) {
+  if (!audioResponse?.audioContent) {
     setResponseStatus(event, 500)
     return {
       error: 'Audio content is empty'
     }
   }
 
-  const audioBlob = new Blob([audioResponse as any])
+  const audioBlob = new Blob([
+    Buffer.from(audioResponse.audioContent, 'base64')
+  ])
 
   const uploadedAudio = await blob.put(fileName, audioBlob, {
     customMetadata: {
