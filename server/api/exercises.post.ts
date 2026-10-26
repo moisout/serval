@@ -25,15 +25,7 @@ export default defineEventHandler(async (event) => {
     tts = author ? ttsSettingsFromRow(author) : defaultTtsSettings
   }
 
-  await drizzle.insert(exercisesTable).values({
-    authorId: session.id,
-    id: body.id,
-    name: body.name,
-    topic: body.topic,
-    ...ttsSettingsToRow(tts)
-  })
-
-  const questionsToInsert = body.questions.map((question, index) => ({
+  const questionsToInsert = (body.questions ?? []).map((question, index) => ({
     id: question.id,
     order: index,
     exerciseId: body.id,
@@ -42,9 +34,25 @@ export default defineEventHandler(async (event) => {
     correctAnswer: question.correctAnswer
   }))
 
-  if (questionsToInsert?.length) {
-    await drizzle.insert(questionsTable).values(questionsToInsert)
+  // D1 allows 100 bound parameters per query, a question uses 6
+  const questionChunks = []
+  for (let i = 0; i < questionsToInsert.length; i += 15) {
+    questionChunks.push(questionsToInsert.slice(i, i + 15))
   }
+
+  // A batch runs as one transaction, so a failure leaves no empty exercise
+  await drizzle.batch([
+    drizzle.insert(exercisesTable).values({
+      authorId: session.id,
+      id: body.id,
+      name: body.name,
+      topic: body.topic,
+      ...ttsSettingsToRow(tts)
+    }),
+    ...questionChunks.map((chunk) =>
+      drizzle.insert(questionsTable).values(chunk)
+    )
+  ])
 
   return body
 })
