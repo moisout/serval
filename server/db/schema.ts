@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import type { TtsModel, TtsPause } from '../../app/utils/ttsSettings'
 
 type Role = 'teacher' | 'student'
 
@@ -9,6 +10,10 @@ export const usersTable = sqliteTable('users', {
   role: text('role').$type<Role>().notNull(),
   password: text('password').notNull(),
   authToken: text('auth_token').notNull(),
+  // Teacher's preferred speech settings for new exercises, null uses the default
+  ttsModel: text('tts_model').$type<TtsModel>(),
+  ttsSpeakingRate: real('tts_speaking_rate'),
+  ttsPause: text('tts_pause').$type<TtsPause>(),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(unixepoch())`)
@@ -33,6 +38,13 @@ export const exercisesTable = sqliteTable('exercises', {
       onUpdate: 'cascade'
     }),
   topic: text('topic').notNull(),
+  // Defaults match defaultTtsSettings in app/utils/ttsSettings.ts
+  ttsModel: text('tts_model')
+    .$type<TtsModel>()
+    .notNull()
+    .default('chirp3-hd-leda'),
+  ttsSpeakingRate: real('tts_speaking_rate').notNull().default(0.85),
+  ttsPause: text('tts_pause').$type<TtsPause>().notNull().default('medium'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(unixepoch())`)
