@@ -11,23 +11,26 @@ Open ideas for Serval, roughly in order of value. Effort: **S** = under an hour,
 
 - Use placeholders instead of default values
 - Require title and topic
+- Don't save questions without text ("Haustiere - welches Tier bin ich?" has an empty question 13, which
+  students hear as silence and can't answer wrong)
 
 ### Clean up empty exercises (S)
 
 Before the creation bug was fixed, saving an exercise with more than ~20 questions failed silently and left an
-empty exercise behind. Production has 13 exercises without questions (as of 2026-10-26):
+empty exercise behind. Production has 13 exercises without questions (as of 2026-11-27, fix deployed that day):
 
 | Exercise | Empty copies | Copy with questions? |
 |---|---|---|
-| Haustiere | 5 | No |
+| Haustiere | 5 | Maybe "Haustiere - welches Tier bin ich?" (13 questions, account "VS Fis Her") |
 | Paul ist mein Freund | 3 | No |
-| Schule allgemein | 2 | Yes |
+| Schule allgemein | 2 | Yes (1 question) |
 | Peppa Wutz - die Musikstunde | 1 | Yes |
-| Additionen Zahlenraum 10 | 1 | No |
-| Additionen im 10er-Raum | 1 | No |
+| Additionen Zahlenraum 10 | 1 | Yes, as "Addition im Zehnerraum" |
+| Additionen im 10er-Raum | 1 | Yes, as "Addition im Zehnerraum" |
 
-For four of them no copy with questions exists, so the teacher apparently gave up. Once the fix is deployed,
-tell them they can create these again, then delete the empty copies.
+The teacher worked around the bug by creating a small exercise and adding the rest on the edit page. Only
+"Paul ist mein Freund" is clearly lost; ask whether "Haustiere - welches Tier bin ich?" replaces "Haustiere".
+Tell them large exercises can be created directly now, then delete the empty copies.
 
 ### "Leave without saving" on the edit page (S)
 
@@ -39,20 +42,27 @@ tell them they can create these again, then delete the empty copies.
 `PUT /api/exercises/:id` runs one query per question. A failure halfway leaves a partially saved exercise,
 and large exercises need many round trips. Use one D1 batch, like creating an exercise does.
 
+On the Workers Free plan D1 allows 50 queries per request, so saving fails from about 46 questions
+(deleted questions count too) and keeps failing for that exercise. The largest exercise has 33 questions
+(as of 2026-11-27).
+
 ## Speech output
 
 ### Generate audio in advance (S–M)
 
-All audio is regenerated once with the new speech settings, so the first play of every question waits
-about a second.
+All audio was generated once on 2026-11-27 after deploying. New or changed questions still wait about a
+second on their first play, and the exercise page requests audio for all questions at once, which counts
+against the limit of 300 new clips per user and hour.
 
 - Generate the audio when an exercise is saved
-- Warm the cache for all exercises once after deploying
 - Preload the next question's audio on the solve page
+- Count only successful generations against the limit (failed requests count too)
 
 ### Delete unused audio in R2 (S)
 
-Audio from before the speech settings (about 5 MB, keyed by text only) is no longer used.
+Audio from before the speech settings (315 files, 5.4 MB, keyed by text only) is no longer used. The old
+deployment still needs it for a rollback, so delete it once the new version has run for a while. Changing
+an exercise's speech settings or a question's text also leaves the old audio behind.
 
 ## Features
 
@@ -102,3 +112,17 @@ Rotate or expire tokens and store only a hash.
 
 After deleting a user or access key, the dialog closes before the list has reloaded, so the row stays
 visible for a moment. Reload the list before closing the dialog.
+
+### Icon buttons without labels (S)
+
+The delete and edit buttons on the exercise page are icons only, so screen readers announce them as
+"button". Add an `aria-label` (and a tooltip).
+
+### Clean up after the NuxtHub migration (S)
+
+Once the new version has run for a while (deployed 2026-11-27):
+
+- Pages secrets `TTS_RELAY_SECRET_KEY` and `NUXT_HUB_PROJECT_DEPLOY_TOKEN`
+- GitHub environment secrets and variables `TTS_RELAY_SECRET_KEY`, `NUXT_HUB_ENV`, `NUXT_HUB_PROJECT_KEY`
+  (production and preview)
+- Switch off the tts-relay server
