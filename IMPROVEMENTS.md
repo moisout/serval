@@ -1,6 +1,7 @@
 # Improvements
 
 Open ideas for Serval, roughly in order of value. Effort: **S** = under an hour, **M** = a few hours.
+Finished work is listed under [Done](#done) at the end.
 
 ## Fixes
 
@@ -127,3 +128,60 @@ Once the new version has run for a while (deployed 2026-11-27):
 - GitHub environment secrets and variables `TTS_RELAY_SECRET_KEY`, `NUXT_HUB_ENV`, `NUXT_HUB_PROJECT_KEY`
   (production and preview)
 - Switch off the tts-relay server
+- Optionally disconnect Cloudflare's own Git integration on the Pages project. Its production builds are
+  off, so every push to `main` leaves a "queued/idle" deployment next to the real one from GitHub Actions.
+
+## Done
+
+### Deployed 2026-11-27
+
+**Platform**
+
+- Upgraded to NuxtHub 0.10 and Nuxt 4, deployed to the Pages project with wrangler (NuxtHub Admin was
+  shut down). All other dependencies upgraded.
+- Every push to `main` builds, applies migrations and deploys through GitHub Actions (`deploy.yml`)
+
+**Fixes**
+
+- Creating an exercise with more than ~16 questions works. All questions went into one query, which
+  exceeded D1's 100 bound parameters, so the exercise was saved without questions and without an error.
+- The order of questions is saved
+- Saving an exercise shows an error instead of failing silently
+- Exercises without questions appear in the list
+- Pages scroll again after visiting an exercise
+- Arrow keys no longer lock up while solving when audio can't play. Answer keys are ignored on the start
+  and end screen.
+- The user list refreshes after deleting a user
+- Dialogs focus "Abbrechen", so a stray Enter or Space doesn't delete anything
+
+**Security**
+
+- Only teachers can manage users, access keys and exercises (deleting users and access keys worked without
+  logging in). Roles are validated, so students can't make themselves teachers.
+- Students don't see management functions or the correct answers
+- Deleting a teacher also deletes their exercises (failed before)
+- Rate limiting for API requests, logins, registrations and speech generation, counted in D1. Login and
+  registration only count failures, so a class sharing one IP isn't locked out.
+- Login doesn't reveal whether a username exists
+
+**Speech output**
+
+- Google Text-to-Speech is called directly over REST instead of through tts-relay (secret `GOOGLE_API_KEY`)
+- Speech settings per exercise (voice, speaking rate, pause before the help text) with a preview, and
+  teacher preferences on a new settings page that prefill new exercises
+- Audio is generated at the speaking rate instead of slowed down in the browser, and the pause uses
+  Google's pause markup
+- All audio was generated in advance after deploying
+
+**Polish**
+
+- Loading spinners for pages and buttons, and buttons can't be triggered twice
+- The whole audio player button is clickable
+- Remaining English texts translated, spelling fixed, full topics shown in the list
+- The privacy notice says that teachers delete accounts
+
+**Database**
+
+- New columns for question order and speech settings, and a `rate_limits` table. Existing questions kept
+  their order.
+- Backup before migrating: `data/d1-export-2026-11-27.sql` (not in git)
