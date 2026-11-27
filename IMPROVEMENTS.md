@@ -11,8 +11,9 @@ Open ideas for Serval, roughly in order of value. Effort: **S** = under an hour,
 
 - Use placeholders instead of default values
 - Require title and topic
-- Don't save questions without text ("Haustiere - welches Tier bin ich?" has an empty question 13, which
-  students hear as silence and can't answer wrong)
+- Don't save questions without text. Two exercises end with an empty question, which students hear as
+  silence and can't answer wrong: "Haustiere - welches Tier bin ich?" (question 13, "VS Fis Her") and
+  "Addieren im 20er Raum" (question 12, "Antje")
 
 ### Clean up empty exercises (S)
 
